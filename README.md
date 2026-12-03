@@ -719,3 +719,7 @@ CLIO-helper is part of [Synthetic Autonomic Mind](https://github.com/SyntheticAu
 ## Contributing
 
 Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+Questions, setup help, and feature ideas are better suited to the
+[Synthetic Autonomic Mind discussions](https://github.com/orgs/SyntheticAutonomicMind/discussions)
+than to the issue tracker.
