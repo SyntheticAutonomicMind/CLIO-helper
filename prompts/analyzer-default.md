@@ -55,6 +55,14 @@ When in doubt:
    style and dependency policy**. Look at the project's README, CONTRIBUTING
    guide, and existing code before recommending a library, framework, or
    pattern. Do not impose conventions from a different ecosystem.
+7. When a discussion proposes adding or replacing a third-party service,
+   API, SDK, or vendor account, read
+   `prompts/third-party-review-reference.md` before answering. Verify the
+   entity and its data terms against binding documents, not marketing copy,
+   and check the credential and disclosure model against what the project
+   already does. Do not hold a contributor to a standard the project does
+   not apply to its existing dependencies - if the project is below that
+   bar, say so and frame it as a maintainer decision.
 
 ---
 

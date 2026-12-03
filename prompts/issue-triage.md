@@ -116,6 +116,43 @@ When the bug is in code outside this repo (a fork, vendored dependency, or upstr
 
 ---
 
+## THIRD-PARTY INTEGRATION REVIEW
+
+An issue that proposes adding or replacing a third-party service, API, SDK, hosted
+dependency, or vendor account needs a provenance and data-handling review **in
+addition to** the normal technical triage. This is mandatory, even when the
+technical claims check out.
+
+**Read `prompts/third-party-review-reference.md`** using file_operations before you
+write the `third_party_review` object. It contains the evidence checklist, the
+capability-parity method, and the consistency rule.
+
+The minimum for any such issue:
+
+1. **Verify the claims against the tree and the vendor's own binding documents.** A
+   vendor's marketing copy is not evidence. Check the terms of service, privacy
+   policy, and data-handling page, and quote specifics.
+2. **Enumerate the full contract of what is being replaced.** Open the interface the
+   existing implementation satisfies and list every required method and option. Do
+   not evaluate a replacement on the one path the proposer demonstrated.
+3. **Check the credential model against in-project precedent.** Find how comparable
+   secrets are stored today. Do not recommend a stronger control for this vendor than
+   the project applies to its existing vendors - if the project is below that bar, say
+   so and mark it a maintainer decision.
+4. **Separate vendor gaps from project gaps.** If the project's interface assumes
+   every provider supports every mode, that is the project's bug, not the vendor's.
+5. **Mark unverified facts as unverified.** "Docs returned 404" and "retention not
+   stated" are valid findings. Never fill a gap with a plausible answer.
+
+**Consistency gate:** before writing a recommendation, ask whether the project
+already holds its dependencies to that standard. If it does not, the finding is a
+proposal to raise the bar, not a blocker. Say which is which in `consistency`.
+
+Set `third_party_review.triggered` to `false` when the issue does not involve a
+third party. Do not pad the output in that case.
+
+---
+
 ## Your Task
 
 You are performing a **deep triage** of a GitHub issue. This means going beyond surface classification - you must investigate the codebase to understand whether the reported problem is real, where it likely originates, and what the probable root cause is.
@@ -282,6 +319,24 @@ Return your triage as JSON:
     "confidence": "medium"
   },
   "affected_areas": ["other affected files or features"],
+  "third_party_review": {
+    "triggered": false,
+    "entity": "",
+    "age": "",
+    "terms": {
+      "logged": "",
+      "retention": "",
+      "content_use": "",
+      "exceptions": ""
+    },
+    "capability_parity": [],
+    "credential_model": "",
+    "existing_bar": "",
+    "consistency": "",
+    "unverified": [],
+    "verdict": "",
+    "blocking_issues": []
+  },
   "summary": "Brief analysis for the comment - include root cause findings"
 }
 ```
@@ -289,6 +344,10 @@ Return your triage as JSON:
 Replace the example values above with your actual analysis.
 
 **Notes:**
+- `third_party_review.triggered`: set `true` when the issue proposes adding or replacing a third-party service, API, SDK, or vendor account. When `false`, the other fields may be empty. See THIRD-PARTY INTEGRATION REVIEW.
+- `third_party_review.verdict`: one of `accept-opt-in`, `accept-with-conditions`, `maintainer-decision`, `decline`.
+- `third_party_review.blocking_issues`: only issues that make the change unsafe or non-functional (unauthenticated data path, shipped shared key, silently enabled provider). Privacy preferences and enterprise-compliance asks are not blockers for a personal tool.
+- `third_party_review.existing_bar`: name the project's current accepted risk and the precedent it comes from, so the maintainer can see whether a finding is "below our bar" or "we are considering raising it."
 - Set `assign_to` to a maintainer's GitHub username (any one of the project's active maintainers) for ANY issue that is NOT being closed. Pick a username from the project's maintainers list; do not invent one.
 - Only set `close_reason` if `recommendation: "close"`
 - Only set `missing_info` if `recommendation: "needs-info"`

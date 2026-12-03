@@ -1380,6 +1380,78 @@ sub _post_triage_comment {
 
         $comment .= "$rc->{hypothesis}\n\n";
     }
+
+    # Third-party integration review (if present)
+    if ($triage->{third_party_review}
+        && ref($triage->{third_party_review}) eq 'HASH'
+        && $triage->{third_party_review}{triggered}) {
+        my $tp = $triage->{third_party_review};
+
+        $comment .= "### Third-Party Integration Review\n\n";
+
+        my $verdict = $tp->{verdict} || 'maintainer-decision';
+        $comment .= "**Verdict:** `$verdict`\n\n";
+
+        if ($tp->{entity}) {
+            $comment .= "**Entity:** $tp->{entity}\n\n";
+        }
+        if ($tp->{age}) {
+            $comment .= "**Age:** $tp->{age}\n\n";
+        }
+
+        if ($tp->{terms} && ref($tp->{terms}) eq 'HASH') {
+            my $t = $tp->{terms};
+            $comment .= "**Data terms:**\n";
+            $comment .= "- Logged: $t->{logged}\n" if $t->{logged};
+            $comment .= "- Retention: $t->{retention}\n" if $t->{retention};
+            $comment .= "- Content use: $t->{content_use}\n" if $t->{content_use};
+            $comment .= "- Exceptions: $t->{exceptions}\n" if $t->{exceptions};
+            $comment .= "\n";
+        }
+
+        if ($tp->{capability_parity}
+            && ref($tp->{capability_parity}) eq 'ARRAY'
+            && @{$tp->{capability_parity}}) {
+            $comment .= "**Capability parity:**\n";
+            for my $cp (@{$tp->{capability_parity}}) {
+                next unless ref($cp) eq 'HASH' && $cp->{capability};
+                my $replaced = $cp->{replaced_provider} || 'unknown';
+                my $proposed = $cp->{proposed} || 'unknown';
+                $comment .= "- $cp->{capability}: replaced=`$replaced`, proposed=`$proposed`\n";
+            }
+            $comment .= "\n";
+        }
+
+        if ($tp->{credential_model}) {
+            $comment .= "**Credential model:** $tp->{credential_model}\n\n";
+        }
+        if ($tp->{existing_bar}) {
+            $comment .= "**Existing bar in this project:** $tp->{existing_bar}\n\n";
+        }
+        if ($tp->{consistency}) {
+            $comment .= "**Consistency:** $tp->{consistency}\n\n";
+        }
+
+        if ($tp->{blocking_issues}
+            && ref($tp->{blocking_issues}) eq 'ARRAY'
+            && @{$tp->{blocking_issues}}) {
+            $comment .= "**Blocking issues:**\n";
+            for my $issue (@{$tp->{blocking_issues}}) {
+                $comment .= "- $issue\n";
+            }
+            $comment .= "\n";
+        }
+
+        if ($tp->{unverified}
+            && ref($tp->{unverified}) eq 'ARRAY'
+            && @{$tp->{unverified}}) {
+            $comment .= "**Unverified:**\n";
+            for my $item (@{$tp->{unverified}}) {
+                $comment .= "- $item\n";
+            }
+            $comment .= "\n";
+        }
+    }
     
     # Affected areas (if present)
     if ($triage->{affected_areas} && ref($triage->{affected_areas}) eq 'ARRAY' && @{$triage->{affected_areas}}) {

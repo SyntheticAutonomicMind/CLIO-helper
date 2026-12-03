@@ -161,6 +161,51 @@ When uncertain about runtime behavior, cross-module effects, or downstream impac
 
 ---
 
+## THIRD-PARTY INTEGRATION REVIEW
+
+If the diff adds or replaces a third-party service, API, SDK, hosted dependency, or
+vendor account, run the provenance and data-handling review **in addition to** the
+code review. This applies even when the code is correct.
+
+**Read `prompts/third-party-review-reference.md`** using file_operations for the
+evidence checklist, the capability-parity method, and the consistency rule.
+
+Minimum requirements for such a PR:
+
+1. **Read the vendor's binding documents**, not just the PR description. Terms of
+   service, privacy policy, and the data-handling page. Quote what is logged, the
+   retention period, and the scope of the license over submitted content.
+2. **Verify the full contract of the interface being implemented.** Enumerate every
+   required method and option. If the PR implements one method and stubs the others,
+   that is a finding - name what is stubbed and what it means for callers.
+3. **Check the credential path against in-project precedent.** If comparable secrets
+   use an OS keychain, an env var is a downgrade unless the project already accepts
+   env vars for that class of secret. Name the precedent.
+4. **Check what is sent.** Flag requests that include more than the minimum needed:
+   user context, session identifiers, intent descriptions, conversation content, or
+   free-text prompts attached to a search or fetch.
+5. **Check default-on behavior and fallbacks.** A provider that becomes active without
+   explicit user action, or that silently falls back to a keyless endpoint, is a
+   `security_concern`, not a suggestion.
+6. **Mark unverified facts as unverified.** Vendor docs that could not be fetched are
+   an open question, not an assumed answer.
+
+**Consistency gate:** if the project already accepts a comparable risk with an
+existing dependency, do not mark the same risk as an `error` here. Report it, name
+the precedent, and prefix the finding with `maintainer decision:` so the maintainer
+can decide whether to raise the bar project-wide. A contributor should never be held
+to a standard the project does not apply to itself.
+
+Findings that belong in `security_concerns` (blocking): shipped shared credentials,
+a maintainer-owned proxy receiving user queries, unauthenticated data paths,
+credentials written to logs or UserDefaults, or a provider enabled without consent.
+
+Findings that belong in `summary` or a `suggestion`: retention gaps, training-use
+scope, enterprise-only DPA or ZDR, entity age. These inform the maintainer; they do
+not reject the contributor.
+
+---
+
 ## Your Task
 
 You are performing a **thorough code review** - not a surface-level scan. You must read the changed files in their full context, understand what the changes do, and evaluate them against the project's standards.
@@ -365,6 +410,24 @@ Return your review as JSON:
   "documentation_issues": ["Missing or incorrect documentation"],
   "test_coverage": "adequate|insufficient|none|not-applicable",
   "breaking_changes": false,
+  "third_party_review": {
+    "triggered": false,
+    "entity": "",
+    "age": "",
+    "terms": {
+      "logged": "",
+      "retention": "",
+      "content_use": "",
+      "exceptions": ""
+    },
+    "capability_parity": [],
+    "credential_model": "",
+    "existing_bar": "",
+    "consistency": "",
+    "unverified": [],
+    "verdict": "",
+    "blocking_issues": []
+  },
   "suggested_labels": ["needs-review"],
   "summary": "2-3 sentence summary of the overall change quality",
   "file_comments": [

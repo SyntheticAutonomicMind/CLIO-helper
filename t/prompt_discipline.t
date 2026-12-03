@@ -108,4 +108,60 @@ ok($monitor !~ /evidence_examined/,
 ok($monitor !~ /Evidence ledger is empty/,
    'IssueMonitor.pm does not have empty-ledger warning blockquote');
 
+# Third-party integration review. These lock in the provenance and
+# data-handling analysis so the prompts cannot drift back to technical-only
+# triage of vendor proposals.
+my $tp_ref = do {
+    open my $fh, '<', 'prompts/third-party-review-reference.md'
+        or die "open third-party-review-reference.md: $!";
+    local $/; <$fh>
+};
+
+ok($tp_ref =~ /Does the project already hold its own dependencies to this standard/,
+   'third-party reference has the consistency gate question');
+
+ok($tp_ref =~ /not a blocker/i,
+   'third-party reference distinguishes new standards from blockers');
+
+ok($tp_ref =~ /Mark unverified facts as unverified/,
+   'third-party reference requires unverified facts to be marked');
+
+ok($tp_ref =~ /Separate vendor gaps from project gaps/,
+   'third-party reference separates vendor gaps from project gaps');
+
+ok($tp_ref =~ /Affiliation disclosure is a positive signal, not a trust verdict/,
+   'third-party reference does not treat affiliation as a trust verdict');
+
+ok($issue_triage =~ /^##\s+THIRD-PARTY INTEGRATION REVIEW/m,
+   'issue-triage.md has THIRD-PARTY INTEGRATION REVIEW section');
+ok($issue_triage =~ /third-party-review-reference\.md/,
+   'issue-triage.md points at the third-party reference');
+ok($issue_triage =~ /"third_party_review":\s*\{/,
+   'issue-triage.md JSON schema includes third_party_review');
+
+ok($pr_review =~ /^##\s+THIRD-PARTY INTEGRATION REVIEW/m,
+   'pr-review.md has THIRD-PARTY INTEGRATION REVIEW section');
+ok($pr_review =~ /third-party-review-reference\.md/,
+   'pr-review.md points at the third-party reference');
+ok($pr_review =~ /"third_party_review":\s*\{/,
+   'pr-review.md JSON schema includes third_party_review');
+
+my $discussion = do {
+    open my $fh, '<', 'prompts/analyzer-default.md'
+        or die "open analyzer-default.md: $!";
+    local $/; <$fh>
+};
+ok($discussion =~ /third-party-review-reference\.md/,
+   'analyzer-default.md points at the third-party reference');
+
+my $pr_monitor = do {
+    open my $fh, '<', 'lib/CLIO/Daemon/PRMonitor.pm'
+        or die "open PRMonitor.pm: $!";
+    local $/; <$fh>
+};
+ok($monitor =~ /third_party_review/,
+   'IssueMonitor.pm renders third_party_review');
+ok($pr_monitor =~ /third_party_review/,
+   'PRMonitor.pm renders third_party_review');
+
 done_testing();
