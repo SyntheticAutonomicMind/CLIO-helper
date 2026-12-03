@@ -623,38 +623,10 @@ sub _format_review_comment {
 
         $comment .= "### :globe_with_meridians: Third-Party Integration Review\n\n";
 
+        # Verdict and blockers first. A maintainer should be able to approve
+        # or redirect from the top of the block without reading the rest.
         my $verdict = $tp->{verdict} || 'maintainer-decision';
         $comment .= "**Verdict:** `$verdict`\n\n";
-
-        $comment .= "**Entity:** $tp->{entity}\n\n" if $tp->{entity};
-        $comment .= "**Age:** $tp->{age}\n\n" if $tp->{age};
-
-        if ($tp->{terms} && ref($tp->{terms}) eq 'HASH') {
-            my $t = $tp->{terms};
-            $comment .= "**Data terms:**\n";
-            $comment .= "- Logged: $t->{logged}\n" if $t->{logged};
-            $comment .= "- Retention: $t->{retention}\n" if $t->{retention};
-            $comment .= "- Content use: $t->{content_use}\n" if $t->{content_use};
-            $comment .= "- Exceptions: $t->{exceptions}\n" if $t->{exceptions};
-            $comment .= "\n";
-        }
-
-        if ($tp->{capability_parity}
-            && ref($tp->{capability_parity}) eq 'ARRAY'
-            && @{$tp->{capability_parity}}) {
-            $comment .= "**Capability parity:**\n";
-            for my $cp (@{$tp->{capability_parity}}) {
-                next unless ref($cp) eq 'HASH' && $cp->{capability};
-                my $replaced = $cp->{replaced_provider} || 'unknown';
-                my $proposed = $cp->{proposed} || 'unknown';
-                $comment .= "- $cp->{capability}: replaced=`$replaced`, proposed=`$proposed`\n";
-            }
-            $comment .= "\n";
-        }
-
-        $comment .= "**Credential model:** $tp->{credential_model}\n\n" if $tp->{credential_model};
-        $comment .= "**Existing bar in this project:** $tp->{existing_bar}\n\n" if $tp->{existing_bar};
-        $comment .= "**Consistency:** $tp->{consistency}\n\n" if $tp->{consistency};
 
         if ($tp->{blocking_issues}
             && ref($tp->{blocking_issues}) eq 'ARRAY'
@@ -665,6 +637,49 @@ sub _format_review_comment {
             }
             $comment .= "\n";
         }
+
+        $comment .= "**Entity:** $tp->{entity}\n\n" if $tp->{entity};
+        $comment .= "**Age:** $tp->{age}\n\n" if $tp->{age};
+
+        if ($tp->{terms} && ref($tp->{terms}) eq 'HASH') {
+            my $t = $tp->{terms};
+            my @term_lines;
+            push @term_lines, "- Logged: $t->{logged}" if $t->{logged};
+            push @term_lines, "- Retention: $t->{retention}" if $t->{retention};
+            push @term_lines, "- Content use: $t->{content_use}" if $t->{content_use};
+            push @term_lines, "- Exceptions: $t->{exceptions}" if $t->{exceptions};
+            if (@term_lines) {
+                $comment .= "**Data terms:**\n";
+                $comment .= "$_\n" for @term_lines;
+                $comment .= "\n";
+            }
+        }
+
+        # Build the rows before printing the header. The model does not always
+        # emit objects here - plain strings are valid - and an unconditional
+        # header produced an empty section in production.
+        if ($tp->{capability_parity} && ref($tp->{capability_parity}) eq 'ARRAY') {
+            my @cap_lines;
+            for my $cp (@{$tp->{capability_parity}}) {
+                if (ref($cp) eq 'HASH') {
+                    next unless $cp->{capability};
+                    my $replaced = $cp->{replaced_provider} || 'unknown';
+                    my $proposed = $cp->{proposed} || 'unknown';
+                    push @cap_lines, "- $cp->{capability}: replaced=`$replaced`, proposed=`$proposed`";
+                } elsif (defined $cp && !ref($cp) && length $cp) {
+                    push @cap_lines, "- $cp";
+                }
+            }
+            if (@cap_lines) {
+                $comment .= "**Capability parity:**\n";
+                $comment .= "$_\n" for @cap_lines;
+                $comment .= "\n";
+            }
+        }
+
+        $comment .= "**Credential model:** $tp->{credential_model}\n\n" if $tp->{credential_model};
+        $comment .= "**Existing bar in this project:** $tp->{existing_bar}\n\n" if $tp->{existing_bar};
+        $comment .= "**Consistency:** $tp->{consistency}\n\n" if $tp->{consistency};
 
         if ($tp->{unverified}
             && ref($tp->{unverified}) eq 'ARRAY'

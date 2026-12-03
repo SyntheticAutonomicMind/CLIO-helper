@@ -196,6 +196,14 @@ the precedent, and prefix the finding with `maintainer decision:` so the maintai
 can decide whether to raise the bar project-wide. A contributor should never be held
 to a standard the project does not apply to itself.
 
+**Protocol conformance is not the precedent boundary.** When judging a credential
+change, look at every third-party secret the project stores, not only the ones behind
+the interface this PR extends. A paid provider wired through the UI or a tool path is
+precedent for a paid provider.
+
+**Lead with the verdict.** The first sentence of `summary` states the decision and,
+if there is one, the single question that would change it.
+
 Findings that belong in `security_concerns` (blocking): shipped shared credentials,
 a maintainer-owned proxy receiving user queries, unauthenticated data paths,
 credentials written to logs or UserDefaults, or a provider enabled without consent.

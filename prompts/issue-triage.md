@@ -135,18 +135,28 @@ The minimum for any such issue:
 2. **Enumerate the full contract of what is being replaced.** Open the interface the
    existing implementation satisfies and list every required method and option. Do
    not evaluate a replacement on the one path the proposer demonstrated.
-3. **Check the credential model against in-project precedent.** Find how comparable
-   secrets are stored today. Do not recommend a stronger control for this vendor than
-   the project applies to its existing vendors - if the project is below that bar, say
-   so and mark it a maintainer decision.
-4. **Separate vendor gaps from project gaps.** If the project's interface assumes
+3. **Check the credential model against in-project precedent.** Look at every
+   third-party secret the project stores, not just the ones behind the interface you
+   are extending. Protocol conformance is not the precedent boundary - a paid
+   provider wired through the UI is precedent for a paid provider. If the project is
+   below that bar, say so and mark it a maintainer decision.
+4. **Verify the alternatives are alive.** Check each provider the issue names as an
+   existing fallback against the vendor's lifecycle announcement. Code calling a
+   retired endpoint is a finding, and it changes how urgent the proposal is.
+5. **Separate vendor gaps from project gaps.** If the project's interface assumes
    every provider supports every mode, that is the project's bug, not the vendor's.
-5. **Mark unverified facts as unverified.** "Docs returned 404" and "retention not
-   stated" are valid findings. Never fill a gap with a plausible answer.
+6. **Mark unverified facts as unverified.** "Docs returned 404" and "retention not
+   stated" are valid findings. Never fill a gap with a plausible answer. If you
+   write that a fact is not verifiable, name what you tried to look up and what
+   failed - RDAP, the source host's API, the corporate registry, or press coverage.
 
 **Consistency gate:** before writing a recommendation, ask whether the project
 already holds its dependencies to that standard. If it does not, the finding is a
 proposal to raise the bar, not a blocker. Say which is which in `consistency`.
+
+**Lead with the verdict.** Put the decision in the first sentence of `summary` and
+the single question that would change it, if there is one. A maintainer should be
+able to approve or redirect from that sentence alone.
 
 Set `third_party_review.triggered` to `false` when the issue does not involve a
 third party. Do not pad the output in that case.

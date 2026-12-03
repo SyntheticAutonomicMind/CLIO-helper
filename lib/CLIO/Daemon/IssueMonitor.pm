@@ -1389,8 +1389,20 @@ sub _post_triage_comment {
 
         $comment .= "### Third-Party Integration Review\n\n";
 
+        # Verdict and blockers first. A maintainer should be able to approve
+        # or redirect from the top of the block without reading the rest.
         my $verdict = $tp->{verdict} || 'maintainer-decision';
         $comment .= "**Verdict:** `$verdict`\n\n";
+
+        if ($tp->{blocking_issues}
+            && ref($tp->{blocking_issues}) eq 'ARRAY'
+            && @{$tp->{blocking_issues}}) {
+            $comment .= "**Blocking issues:**\n";
+            for my $issue (@{$tp->{blocking_issues}}) {
+                $comment .= "- $issue\n";
+            }
+            $comment .= "\n";
+        }
 
         if ($tp->{entity}) {
             $comment .= "**Entity:** $tp->{entity}\n\n";
@@ -1401,25 +1413,38 @@ sub _post_triage_comment {
 
         if ($tp->{terms} && ref($tp->{terms}) eq 'HASH') {
             my $t = $tp->{terms};
-            $comment .= "**Data terms:**\n";
-            $comment .= "- Logged: $t->{logged}\n" if $t->{logged};
-            $comment .= "- Retention: $t->{retention}\n" if $t->{retention};
-            $comment .= "- Content use: $t->{content_use}\n" if $t->{content_use};
-            $comment .= "- Exceptions: $t->{exceptions}\n" if $t->{exceptions};
-            $comment .= "\n";
+            my @term_lines;
+            push @term_lines, "- Logged: $t->{logged}" if $t->{logged};
+            push @term_lines, "- Retention: $t->{retention}" if $t->{retention};
+            push @term_lines, "- Content use: $t->{content_use}" if $t->{content_use};
+            push @term_lines, "- Exceptions: $t->{exceptions}" if $t->{exceptions};
+            if (@term_lines) {
+                $comment .= "**Data terms:**\n";
+                $comment .= "$_\n" for @term_lines;
+                $comment .= "\n";
+            }
         }
 
-        if ($tp->{capability_parity}
-            && ref($tp->{capability_parity}) eq 'ARRAY'
-            && @{$tp->{capability_parity}}) {
-            $comment .= "**Capability parity:**\n";
+        # Build the rows before printing the header. The model does not always
+        # emit objects here - plain strings are valid - and an unconditional
+        # header produced an empty section in production.
+        if ($tp->{capability_parity} && ref($tp->{capability_parity}) eq 'ARRAY') {
+            my @cap_lines;
             for my $cp (@{$tp->{capability_parity}}) {
-                next unless ref($cp) eq 'HASH' && $cp->{capability};
-                my $replaced = $cp->{replaced_provider} || 'unknown';
-                my $proposed = $cp->{proposed} || 'unknown';
-                $comment .= "- $cp->{capability}: replaced=`$replaced`, proposed=`$proposed`\n";
+                if (ref($cp) eq 'HASH') {
+                    next unless $cp->{capability};
+                    my $replaced = $cp->{replaced_provider} || 'unknown';
+                    my $proposed = $cp->{proposed} || 'unknown';
+                    push @cap_lines, "- $cp->{capability}: replaced=`$replaced`, proposed=`$proposed`";
+                } elsif (defined $cp && !ref($cp) && length $cp) {
+                    push @cap_lines, "- $cp";
+                }
             }
-            $comment .= "\n";
+            if (@cap_lines) {
+                $comment .= "**Capability parity:**\n";
+                $comment .= "$_\n" for @cap_lines;
+                $comment .= "\n";
+            }
         }
 
         if ($tp->{credential_model}) {
@@ -1430,16 +1455,6 @@ sub _post_triage_comment {
         }
         if ($tp->{consistency}) {
             $comment .= "**Consistency:** $tp->{consistency}\n\n";
-        }
-
-        if ($tp->{blocking_issues}
-            && ref($tp->{blocking_issues}) eq 'ARRAY'
-            && @{$tp->{blocking_issues}}) {
-            $comment .= "**Blocking issues:**\n";
-            for my $issue (@{$tp->{blocking_issues}}) {
-                $comment .= "- $issue\n";
-            }
-            $comment .= "\n";
         }
 
         if ($tp->{unverified}

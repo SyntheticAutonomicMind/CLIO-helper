@@ -47,6 +47,29 @@ age and let the maintainer weigh it.
 Commonly missed sources: RDAP for domain registration, the source host's API for org
 creation date, funding press coverage, and the vendor's own changelog.
 
+**"Not verifiable" is a conclusion, not a stopping point.** Before you write it, you
+must have tried each of these and be able to say which one failed:
+
+1. RDAP for the domain (`https://rdap.org/domain/<domain>`, or the registry's own
+   RDAP endpoint). This gives registration and expiry dates.
+2. The source host's API for the organisation's creation date and its earliest
+   repositories.
+3. The jurisdiction's corporate registry, or a public company-data aggregator when
+   the registry is closed.
+4. Funding announcements and press coverage.
+5. The vendor's changelog, status page history, and earliest release.
+
+Write the attempt, not a shrug: "CA Secretary of State lookup returned 403; funding
+date confirmed from press coverage instead." **"Not verifiable from here" with no
+named source is a gap in the review, not a gap in the world.** A ten-month-old org
+with no corporate record is a material finding. An org you did not look up is not a
+finding at all.
+
+**Date the product, not just the company.** Report the domain registration, the org
+creation, and the current major version's release date separately. A four-year-old
+company that shipped its production API three weeks ago is a three-week-old
+dependency.
+
 ---
 
 ## 3. Read the actual terms
@@ -93,6 +116,12 @@ path the proposer demonstrated.
    filter, a date window, and a result limit each need a real mapping or an explicit
    gap.
 5. State the gaps plainly. Do not describe a partial replacement as a replacement.
+6. **Verify the alternatives are alive.** A proposal to replace a dying provider is
+   worth nothing if the fallbacks are already dead. Check each provider the issue
+   names as an existing alternative against the vendor's lifecycle announcement.
+   Report the real current surface, not the one in the source tree. Code that still
+   calls a retired endpoint is a finding in its own right, and it usually changes how
+   urgent the proposal is.
 
 Distinguish two kinds of gap. **Separate vendor gaps from project gaps.**
 
@@ -108,13 +137,32 @@ Distinguish two kinds of gap. **Separate vendor gaps from project gaps.**
 
 Compare against **in-project precedent**, not against an external ideal.
 
-- Find every existing integration of the same kind in the tree.
-- Identify the patterns in use: environment variables, OS keychain, config file,
-  settings UI with a toggle, shipped key, keyless endpoint.
-- Note which pattern is newest and which is legacy.
-- Recommend the pattern that matches how the project handles comparable secrets
-  today. If the project has two patterns, prefer the stronger one for a new
-  integration with billing or personal data attached, and say why.
+**Protocol conformance is not the precedent boundary.** The question is not "which
+classes implement this interface" but "how does this project store secrets for
+comparable third-party services." A paid provider used from the UI, a settings pane,
+or a tool path is precedent for a paid provider even when it lives outside the
+abstraction you are extending.
+
+Scoping the precedent query to the interface produces the wrong answer every time:
+it finds only the legacy paths that happen to implement the interface, and it then
+concludes that the legacy pattern is the standard. That is a structural answer to a
+policy question.
+
+Ask all three, in this order:
+
+1. **What secrets does the project store for third-party services**, regardless of
+   which interface consumes them?
+2. **Which of those are opt-in, commercial, or carry a billing relationship?**
+3. **What pattern do those use** - environment variable, OS keychain, config file,
+   settings UI with a toggle, shipped key, keyless endpoint?
+
+Then recommend the pattern used by the closest match on those axes: opt-in and
+commercial first, then closest on interface. Name the precedent in `existing_bar`
+and say explicitly whether the recommendation matches it or raises it.
+
+If the project has two patterns, prefer the stronger one for a new integration that
+is opt-in, commercial, or touches personal data, and say why. Write it as an
+implementation choice for the maintainer, not a demand on the contributor.
 
 Never recommend a shipped shared key, a maintainer-owned proxy, or a keyless endpoint
 as a default path without an explicit warning about attribution and logging.
@@ -140,8 +188,10 @@ Examples of how this changes the shape:
   is inconsistent. Note it, do not block on it.
 - Demanding a retention number when the existing vendor publishes one is consistent.
 - Demanding keychain storage when the project already stores comparable secrets in a
-  keychain is consistent. Demanding it when every existing secret is an env var is a
-  project-wide decision, not a condition on one contributor.
+  keychain is consistent, even when those secrets live outside the interface you are
+  extending. Demanding it when every third-party secret in the project is an
+  environment variable is a project-wide decision, not a condition on one
+  contributor.
 
 Write the consistency check into the output. The maintainer needs to see which
 findings are "you are below our bar" and which are "we are considering raising it."
@@ -192,18 +242,27 @@ it. Do not paste the full checklist into a community thread.
 
 ## 8. Response shape
 
-When the proposal is acceptable:
+**Lead with the decision.** The first line is the verdict and, if there is one, the
+single question that would change it. A maintainer should be able to approve or
+redirect after reading two sentences.
 
-- say yes first
-- state the implementation constraints (opt-in, credentials, payload, disclosure)
-- ask only the questions that change the disclosure text
-- list what the project will fix on its own side
-- name what you are **not** asking for, so the contributor is not chasing an
-  enterprise checklist
+Then, in this order:
 
-When the proposal is not acceptable:
+1. The facts that drive the verdict - three at most.
+2. What you are **not** asking for, so the contributor is not chasing an enterprise
+   checklist.
+3. The implementation constraints, only if the proposal is accepted: opt-in,
+   credentials, payload, disclosure.
 
-- state which specific claim failed and how it was checked
-- separate vendor gaps from project gaps
-- offer the path that would make it acceptable
-- do not turn a disagreement about scope into a judgement about the contributor
+When the proposal is not acceptable, replace step 3 with:
+
+- the specific claim that failed and how you checked it
+- the path that would make it acceptable
+
+Never turn a disagreement about scope into a judgement about the contributor.
+
+**Good:** "Verdict: accept, opt-in. One question changes the disclosure text: what is
+the retention period? Everything else is our side."
+
+**Bad:** a page of findings with the verdict at the bottom and no statement of what
+the maintainer is being asked to decide.
